@@ -16,6 +16,7 @@ const startingProducts = [
   { id: 'espresso-machine', name: 'Espresso machine', priceCents: 18500, stock: 8 },
   { id: 'ceramic-mug', name: 'Ceramic mug', priceCents: 1250, stock: 12 },
   { id: 'coffee-beans', name: 'Coffee beans', priceCents: 1600, stock: 20 },
+  { id: 'iced-americano', name: 'Iced Americano', priceCents: 800, stock: 20 },
 ];
 let products = startingProducts.map((product) => ({ ...product }));
 let checkoutQueue = Promise.resolve();
@@ -124,7 +125,7 @@ async function performCheckout(body) {
     return { status: 409, body: { error: output.slice('ERROR|'.length) } };
   }
 
-  const result = /^OK\|(\d{6})\|(\d{6})\|(\d{6})\|(\d{15})$/.exec(output);
+  const result = /^OK\|(\d{6})\|(\d{6})\|(\d{6})\|(\d{6})\|(\d{15})$/.exec(output);
   if (!result) {
     return {
       status: 502,
@@ -132,8 +133,8 @@ async function performCheckout(body) {
     };
   }
 
-  const newStocks = result.slice(1, 4).map(Number);
-  const totalCents = Number(result[4]);
+  const newStocks = result.slice(1, 5).map(Number);
+  const totalCents = Number(result[5]);
   if (orderItems.some((item, index) => newStocks[index] !== item.stock - item.quantity)) {
     return { status: 502, body: { error: 'COBOL returned inconsistent stock values.' } };
   }

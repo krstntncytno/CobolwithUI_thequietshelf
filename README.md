@@ -52,6 +52,7 @@ Then restart the app with `npm start`. Check `GET /api/status` to confirm that t
 | Espresso machine | $185.00 | 8 |
 | Ceramic mug | $12.50 | 12 |
 | Coffee beans | $16.00 | 20 |
+| Iced Americano | $8.00 | 20 |
 
 Adding an item changes only the basket. Stock changes after a successful checkout response.
 
@@ -64,7 +65,7 @@ Adding an item changes only the basket. Stock changes after a successful checkou
 - A successful order returns receipt `items` with quantities and line totals, updated `products`, and `totalCents`. For two espresso machines the response has stock `6` and total `37000`.
 - Invalid requests return `400`; stock conflicts return `409`; an unavailable COBOL executable returns `503`. Failed orders do not update stock.
 
-The API and COBOL program exchange one fixed-width input record per catalog product. Each record contains a signed six-digit quantity, eight-digit unit price in cents, and six-digit stock. COBOL returns either an error or the three remaining-stock values and total cents.
+The API and COBOL program exchange one fixed-width input record per catalog product. Each record contains a signed six-digit quantity, eight-digit unit price in cents, and six-digit stock. COBOL returns either an error or the four remaining-stock values and total cents.
 
 ## Project Map
 
