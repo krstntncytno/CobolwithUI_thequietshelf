@@ -1,19 +1,21 @@
 identification division.
-program-id. shop.
+program-id. bookstore.
 
 data division.
 working-storage section.
 01 command-argument pic x(20).
 01 input-line pic x(21).
-01 item-index pic 9.
+01 item-index pic 99.
+01 max-order-quantity pic 9 value 3.
 01 total-cents pic 9(15) comp-3.
 01 order-items.
-   05 order-item occurs 3 times.
+   05 order-item occurs 28 times.
       10 quantity-sign pic x.
       10 item-quantity pic 9(6).
       10 item-price pic 9(8).
       10 item-stock pic 9(6).
       10 remaining-stock pic 9(6).
+      10 item-subtotal pic 9(15) comp-3.
 
 procedure division.
 main.
@@ -23,7 +25,7 @@ main.
         stop run
     end-if
 
-    perform varying item-index from 1 by 1 until item-index > 3
+    perform varying item-index from 1 by 1 until item-index > 28
         accept input-line
         if (input-line(1:1) not = "+" and input-line(1:1) not = "-")
             or input-line(2:6) is not numeric
@@ -39,9 +41,13 @@ main.
     end-perform
 
     move 0 to total-cents
-    perform varying item-index from 1 by 1 until item-index > 3
+    perform varying item-index from 1 by 1 until item-index > 28
         if quantity-sign(item-index) = "-"
             display "ERROR|Quantities cannot be negative."
+            stop run
+        end-if
+        if item-quantity(item-index) > max-order-quantity
+            display "ERROR|Order limit is 3 copies per book."
             stop run
         end-if
         if item-quantity(item-index) > item-stock(item-index)
@@ -50,10 +56,19 @@ main.
         end-if
         compute remaining-stock(item-index) =
             item-stock(item-index) - item-quantity(item-index)
-        compute total-cents = total-cents +
+        compute item-subtotal(item-index) =
             item-quantity(item-index) * item-price(item-index)
+        compute total-cents = total-cents + item-subtotal(item-index)
     end-perform
 
-    display "OK|" remaining-stock(1) "|" remaining-stock(2) "|"
-        remaining-stock(3) "|" total-cents
+    display "OK|" with no advancing
+    perform varying item-index from 1 by 1 until item-index > 28
+        if item-index > 1
+            display "|" with no advancing
+        end-if
+        display remaining-stock(item-index) with no advancing
+        display "|" with no advancing
+        display item-subtotal(item-index) with no advancing
+    end-perform
+    display "|" total-cents
     stop run.

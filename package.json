@@ -1,8 +1,8 @@
 {
-  "name": "corner-shop-classroom",
+  "name": "the-quiet-shelf",
   "version": "1.0.0",
   "private": true,
-  "description": "A classroom shop demonstrating UI, API, and GnuCOBOL layers",
+  "description": "A whimsical bookstore demonstrating UI, API, and GnuCOBOL layers",
   "scripts": {
     "build:cobol": "sh scripts/build-cobol.sh",
     "start": "node server.js"

@@ -12,11 +12,8 @@ const contentTypes = {
   '.js': 'text/javascript; charset=utf-8',
 };
 
-const startingProducts = [
-  { id: 'espresso-machine', name: 'Espresso machine', priceCents: 18500, stock: 8 },
-  { id: 'ceramic-mug', name: 'Ceramic mug', priceCents: 1250, stock: 12 },
-  { id: 'coffee-beans', name: 'Coffee beans', priceCents: 1600, stock: 20 },
-];
+const startingProducts = require('./catalog');
+const MAX_ORDER_QUANTITY = 3;
 let products = startingProducts.map((product) => ({ ...product }));
 let checkoutQueue = Promise.resolve();
 
@@ -80,7 +77,7 @@ function resetInventory() {
 }
 
 async function performCheckout(body) {
-  if (!body || !Array.isArray(body.items)) {
+  if (!body || !Array.isArray(body.items) || body.items.length === 0) {
     return { status: 400, body: { error: 'Send an items array to place an order.' } };
   }
 
@@ -95,8 +92,8 @@ async function performCheckout(body) {
     if (quantities.has(item.id)) {
       return { status: 400, body: { error: 'Each product may appear only once in an order.' } };
     }
-    if (Math.abs(item.quantity) > 999_999) {
-      return { status: 400, body: { error: 'Quantity exceeds the COBOL order limit of 999999.' } };
+    if (item.quantity < 1 || item.quantity > MAX_ORDER_QUANTITY) {
+      return { status: 400, body: { error: 'Order between 1 and 3 copies of each book.' } };
     }
     quantities.set(item.id, item.quantity);
   }
@@ -124,18 +121,32 @@ async function performCheckout(body) {
     return { status: 409, body: { error: output.slice('ERROR|'.length) } };
   }
 
-  const result = /^OK\|(\d{6})\|(\d{6})\|(\d{6})\|(\d{15})$/.exec(output);
-  if (!result) {
+  const result = output.split('|');
+  if (
+    result.length !== products.length * 2 + 2
+    || result[0] !== 'OK'
+    || products.some((_, index) =>
+      !/^\d{6}$/.test(result[1 + index * 2])
+      || !/^\d{15}$/.test(result[2 + index * 2]))
+    || !/^\d{15}$/.test(result.at(-1))
+  ) {
     return {
       status: 502,
       body: { error: 'COBOL returned an unexpected checkout result.', detail: output, fix: COBOL_FIX },
     };
   }
 
-  const newStocks = result.slice(1, 4).map(Number);
-  const totalCents = Number(result[4]);
+  const newStocks = products.map((_, index) => Number(result[1 + index * 2]));
+  const subtotals = products.map((_, index) => Number(result[2 + index * 2]));
+  const totalCents = Number(result.at(-1));
   if (orderItems.some((item, index) => newStocks[index] !== item.stock - item.quantity)) {
     return { status: 502, body: { error: 'COBOL returned inconsistent stock values.' } };
+  }
+  if (orderItems.some((item, index) => subtotals[index] !== item.quantity * item.priceCents)) {
+    return { status: 502, body: { error: 'COBOL returned inconsistent line subtotals.' } };
+  }
+  if (totalCents !== orderItems.reduce((total, item) => total + item.quantity * item.priceCents, 0)) {
+    return { status: 502, body: { error: 'COBOL returned an inconsistent order total.' } };
   }
 
   products = products.map((product, index) => ({ ...product, stock: newStocks[index] }));
@@ -146,7 +157,7 @@ async function performCheckout(body) {
       name: item.name,
       quantity: item.quantity,
       priceCents: item.priceCents,
-      lineTotalCents: item.quantity * item.priceCents,
+      lineTotalCents: subtotals[products.findIndex((product) => product.id === item.id)],
     }));
 
   return {
@@ -220,5 +231,5 @@ const server = http.createServer(async (request, response) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Corner Shop listening on http://0.0.0.0:${PORT}`);
+  console.log(`The Quiet Shelf listening on http://0.0.0.0:${PORT}`);
 });

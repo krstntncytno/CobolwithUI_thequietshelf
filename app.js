@@ -1,8 +1,5 @@
-const previewProducts = [
-  { id: 'espresso-machine', name: 'Espresso machine', priceCents: 18500, stock: 8, image: 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=300&q=80', description: 'A little ritual, made at home.' },
-  { id: 'ceramic-mug', name: 'Ceramic mug', priceCents: 1250, stock: 12, image: 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=300&q=80', description: 'Hand-finished stoneware.' },
-  { id: 'coffee-beans', name: 'Coffee beans', priceCents: 1600, stock: 20, image: 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=300&q=80', description: 'A bright, balanced house roast.' },
-];
+const previewProducts = window.bookCatalog;
+const MAX_ORDER_QUANTITY = 3;
 
 let products = previewProducts.map((product) => ({ ...product }));
 const startingStock = new Map(previewProducts.map((product) => [product.id, product.stock]));
@@ -21,51 +18,102 @@ const previewNotice = document.querySelector('#preview-notice');
 const receipt = document.querySelector('#receipt');
 
 function formatMoney(cents) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
+  return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(cents / 100);
 }
 
 function renderProducts() {
-  productList.replaceChildren(...products.map((product) => {
-    const article = document.createElement('article');
-    article.className = 'product';
-
-    const image = document.createElement('img');
-    image.className = 'product-image';
-    image.src = product.image || previewProducts.find((item) => item.id === product.id).image;
-    image.alt = product.name;
-    image.loading = 'lazy';
-
-    const copy = document.createElement('div');
-    copy.className = 'product-copy';
-    const name = document.createElement('h3');
-    name.textContent = product.name;
-    const description = document.createElement('p');
-    description.textContent = previewProducts.find((item) => item.id === product.id).description;
-    const meta = document.createElement('div');
-    meta.className = 'product-meta';
-    const price = document.createElement('span');
-    price.textContent = formatMoney(product.priceCents);
-    const stock = document.createElement('span');
-    stock.textContent = `${product.stock} in stock`;
-    if (product.stock < 5) stock.className = 'stock-low';
-    meta.append(price, stock);
-    copy.append(name, description, meta);
-
-    const addButton = document.createElement('button');
-    addButton.className = 'add-button';
-    addButton.type = 'button';
-    addButton.textContent = 'Add to basket';
-    addButton.disabled = product.stock === 0 || (basket.get(product.id) || 0) >= product.stock;
-    addButton.addEventListener('click', () => {
-      basket.set(product.id, (basket.get(product.id) || 0) + 1);
-      checkoutMessage.textContent = '';
-      receipt.hidden = true;
-      render();
-    });
-
-    article.append(image, copy, addButton);
-    return article;
+  const categories = [...new Set(products.map((product) => product.category))];
+  productList.replaceChildren(...categories.map((category) => {
+    const section = document.createElement('section');
+    section.className = 'catalog-group';
+    const heading = document.createElement('h3');
+    heading.className = 'catalog-category';
+    heading.textContent = category;
+    const list = document.createElement('div');
+    list.className = 'product-list';
+    list.replaceChildren(...products.filter((product) => product.category === category).map(renderProduct));
+    section.append(heading, list);
+    return section;
   }));
+}
+
+function renderProduct(product) {
+  const article = document.createElement('article');
+  article.className = 'product';
+
+  const image = product.image ? document.createElement('img') : document.createElement('div');
+  image.className = `product-image${product.image ? '' : ' cover-placeholder'}`;
+  if (product.image) {
+    image.src = product.image;
+    image.alt = `${product.name} cover`;
+    image.loading = 'lazy';
+    image.addEventListener('error', () => {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'product-image cover-placeholder';
+      placeholder.textContent = product.name;
+      placeholder.setAttribute('aria-hidden', 'true');
+      image.replaceWith(placeholder);
+    }, { once: true });
+  } else {
+    image.textContent = product.name;
+    image.setAttribute('aria-hidden', 'true');
+  }
+
+  const copy = document.createElement('div');
+  copy.className = 'product-copy';
+  const name = document.createElement('h3');
+  name.textContent = product.name;
+  const author = document.createElement('p');
+  author.className = 'book-author';
+  author.textContent = `by ${product.author}`;
+  const description = document.createElement('p');
+  description.className = 'book-description';
+  description.textContent = product.description;
+  const meta = document.createElement('div');
+  meta.className = 'product-meta';
+  const price = document.createElement('span');
+  price.textContent = formatMoney(product.priceCents);
+  const stock = document.createElement('span');
+  stock.textContent = product.stock === 1 ? '1 copy in stock' : `${product.stock} copies in stock`;
+  if (product.stock < 5) stock.className = 'stock-low';
+  meta.append(price, stock);
+  copy.append(name, author, description, meta);
+
+  const quantityInBasket = basket.get(product.id) || 0;
+  const availableToAdd = Math.min(product.stock - quantityInBasket, MAX_ORDER_QUANTITY - quantityInBasket);
+  const actions = document.createElement('div');
+  actions.className = 'product-actions';
+  const quantityLabel = document.createElement('label');
+  quantityLabel.className = 'quantity-label';
+  quantityLabel.textContent = 'Qty · max 3';
+  const quantityInput = document.createElement('input');
+  quantityInput.className = 'product-quantity';
+  quantityInput.type = 'number';
+  quantityInput.min = '1';
+  quantityInput.max = String(Math.max(1, availableToAdd));
+  quantityInput.step = '1';
+  quantityInput.value = '1';
+  quantityInput.required = true;
+  quantityInput.disabled = availableToAdd <= 0;
+  quantityInput.setAttribute('aria-label', `Quantity of ${product.name}`);
+  quantityLabel.append(quantityInput);
+
+  const addButton = document.createElement('button');
+  addButton.className = 'add-button';
+  addButton.type = 'button';
+  addButton.textContent = 'Add to basket';
+  addButton.disabled = availableToAdd <= 0;
+  addButton.addEventListener('click', () => {
+    if (!quantityInput.reportValidity()) return;
+    basket.set(product.id, (basket.get(product.id) || 0) + Number(quantityInput.value));
+    checkoutMessage.textContent = '';
+    receipt.hidden = true;
+    render();
+  });
+  actions.append(quantityLabel, addButton);
+
+  article.append(image, copy, actions);
+  return article;
 }
 
 function renderBasket() {
@@ -100,13 +148,26 @@ function renderBasket() {
       decrement.textContent = '−';
       decrement.setAttribute('aria-label', `Remove one ${product.name}`);
       decrement.addEventListener('click', () => changeQuantity(id, -1));
-      const count = document.createElement('span');
-      count.textContent = String(quantity);
+      const count = document.createElement('input');
+      count.className = 'basket-quantity';
+      count.type = 'number';
+      count.min = '1';
+      count.max = String(Math.min(product.stock, MAX_ORDER_QUANTITY));
+      count.step = '1';
+      count.value = String(quantity);
+      count.setAttribute('aria-label', `Quantity of ${product.name} in your order`);
+      count.addEventListener('change', () => {
+        if (!count.reportValidity()) {
+          count.value = String(quantity);
+          return;
+        }
+        changeQuantityTo(id, Number(count.value));
+      });
       const increment = document.createElement('button');
       increment.type = 'button';
       increment.textContent = '+';
       increment.setAttribute('aria-label', `Add one ${product.name}`);
-      increment.disabled = quantity >= product.stock;
+      increment.disabled = quantity >= Math.min(product.stock, MAX_ORDER_QUANTITY);
       increment.addEventListener('click', () => changeQuantity(id, 1));
       controls.append(decrement, count, increment);
       row.append(label, controls);
@@ -121,6 +182,14 @@ function changeQuantity(id, change) {
   const next = (basket.get(id) || 0) + change;
   if (next <= 0) basket.delete(id);
   else basket.set(id, next);
+  checkoutMessage.textContent = '';
+  receipt.hidden = true;
+  render();
+}
+
+function changeQuantityTo(id, quantity) {
+  if (quantity <= 0) basket.delete(id);
+  else basket.set(id, quantity);
   checkoutMessage.textContent = '';
   receipt.hidden = true;
   render();
@@ -159,7 +228,7 @@ async function connectToApi() {
     }
   } catch {
     backendReady = false;
-    connectionStatus.textContent = 'Shop API unavailable. Start the server with npm start.';
+    connectionStatus.textContent = 'Bookstore API unavailable. Start the server with npm start.';
     connectionStatus.hidden = false;
   }
   render();

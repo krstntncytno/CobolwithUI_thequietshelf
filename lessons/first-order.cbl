@@ -1,0 +1,100 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FIRST-ORDER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 BOOK-CHOICE PIC 9 VALUE ZERO.
+       01 ITEM-NAME PIC X(20) VALUE SPACES.
+       01 UNIT-PRICE-CENTS PIC 9(6) VALUE ZERO.
+       01 STOCK-AVAILABLE PIC 99 VALUE ZERO.
+       01 ORDER-QUANTITY PIC 99 VALUE ZERO.
+       01 ORDER-TOTAL-CENTS PIC 9(7) VALUE ZERO.
+       01 STOCK-LEFT PIC 99 VALUE ZERO.
+       01 HUNGER-STOCK PIC 99 VALUE 50.
+       01 RED-RISING-STOCK PIC 99 VALUE 50.
+       01 DIVERGENT-STOCK PIC 99 VALUE 50.
+       01 DISPLAY-HUNGER-STOCK PIC Z9.
+       01 DISPLAY-RED-RISING-STOCK PIC Z9.
+       01 DISPLAY-DIVERGENT-STOCK PIC Z9.
+       01 DISPLAY-QUANTITY PIC Z9.
+       01 DISPLAY-TOTAL PIC Z(6)9.
+       01 DISPLAY-STOCK PIC Z9.
+       01 STORE-ACTIVE PIC X VALUE "Y".
+       PROCEDURE DIVISION.
+           PERFORM UNTIL STORE-ACTIVE = "N"
+             MOVE HUNGER-STOCK TO DISPLAY-HUNGER-STOCK
+             MOVE RED-RISING-STOCK TO DISPLAY-RED-RISING-STOCK
+             MOVE DIVERGENT-STOCK TO DISPLAY-DIVERGENT-STOCK
+             DISPLAY "THE QUIET SHELF"
+             DISPLAY "1. THE HUNGER GAMES - 89900 CENTAVOS - STOCK "
+               DISPLAY-HUNGER-STOCK
+             DISPLAY "2. RED RISING - 109900 CENTAVOS - STOCK "
+               DISPLAY-RED-RISING-STOCK
+             DISPLAY "3. DIVERGENT - 84900 CENTAVOS - STOCK "
+               DISPLAY-DIVERGENT-STOCK
+             MOVE ZERO TO BOOK-CHOICE
+             PERFORM UNTIL BOOK-CHOICE >= 1
+               AND BOOK-CHOICE <= 3
+               DISPLAY "Choose a book (1-3): " WITH NO ADVANCING
+               ACCEPT BOOK-CHOICE
+               IF BOOK-CHOICE < 1 OR BOOK-CHOICE > 3
+                 DISPLAY "Invalid choice. Enter 1, 2, or 3."
+               END-IF
+             END-PERFORM
+             EVALUATE BOOK-CHOICE
+               WHEN 1
+                 MOVE "THE HUNGER GAMES" TO ITEM-NAME
+                 MOVE 89900 TO UNIT-PRICE-CENTS
+                 MOVE HUNGER-STOCK TO STOCK-AVAILABLE
+               WHEN 2
+                 MOVE "RED RISING" TO ITEM-NAME
+                 MOVE 109900 TO UNIT-PRICE-CENTS
+                 MOVE RED-RISING-STOCK TO STOCK-AVAILABLE
+               WHEN 3
+                 MOVE "DIVERGENT" TO ITEM-NAME
+                 MOVE 84900 TO UNIT-PRICE-CENTS
+                 MOVE DIVERGENT-STOCK TO STOCK-AVAILABLE
+             END-EVALUATE
+             IF STOCK-AVAILABLE = ZERO
+               DISPLAY "SOLD OUT. Choose another book."
+             ELSE
+               MOVE ZERO TO ORDER-QUANTITY
+               PERFORM UNTIL ORDER-QUANTITY > ZERO
+                 AND ORDER-QUANTITY <= STOCK-AVAILABLE
+                 DISPLAY "Quantity (max " STOCK-AVAILABLE "): "
+                   WITH NO ADVANCING
+                 ACCEPT ORDER-QUANTITY
+                 IF ORDER-QUANTITY = ZERO
+                   DISPLAY "Enter a quantity greater than zero."
+                 ELSE
+                   IF ORDER-QUANTITY > STOCK-AVAILABLE
+                     DISPLAY "Not enough stock. Try again."
+                   END-IF
+                 END-IF
+               END-PERFORM
+               COMPUTE ORDER-TOTAL-CENTS =
+                 ORDER-QUANTITY * UNIT-PRICE-CENTS
+               COMPUTE STOCK-LEFT =
+                 STOCK-AVAILABLE - ORDER-QUANTITY
+               EVALUATE BOOK-CHOICE
+                 WHEN 1 MOVE STOCK-LEFT TO HUNGER-STOCK
+                 WHEN 2 MOVE STOCK-LEFT TO RED-RISING-STOCK
+                 WHEN 3 MOVE STOCK-LEFT TO DIVERGENT-STOCK
+               END-EVALUATE
+               MOVE ORDER-QUANTITY TO DISPLAY-QUANTITY
+               MOVE ORDER-TOTAL-CENTS TO DISPLAY-TOTAL
+               MOVE STOCK-LEFT TO DISPLAY-STOCK
+               DISPLAY "ORDER ACCEPTED: " ITEM-NAME
+               DISPLAY "QUANTITY: " DISPLAY-QUANTITY
+               DISPLAY "UNIT PRICE (CENTAVOS): " UNIT-PRICE-CENTS
+               DISPLAY "ORDER TOTAL (CENTAVOS): " DISPLAY-TOTAL
+               DISPLAY "STOCK LEFT: " DISPLAY-STOCK
+             END-IF
+             DISPLAY "Browse again? (Y/N, N exits): "
+               WITH NO ADVANCING
+             ACCEPT STORE-ACTIVE
+             IF STORE-ACTIVE NOT = "N"
+               MOVE "Y" TO STORE-ACTIVE
+             END-IF
+           END-PERFORM
+           DISPLAY "Thanks for visiting The Quiet Shelf."
+           STOP RUN.
