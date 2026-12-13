@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 400" fill="none">
+  <defs>
+    <linearGradient id="cover" x1="190" y1="205" x2="430" y2="355" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f4b4ca"/>
+      <stop offset="1" stop-color="#a7bea4"/>
+    </linearGradient>
+    <linearGradient id="pages" x1="310" y1="230" x2="310" y2="350" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff5df"/>
+      <stop offset="1" stop-color="#e6d5bd"/>
+    </linearGradient>
+  </defs>
+  <circle cx="310" cy="205" r="172" fill="#a7bea4" fill-opacity=".08"/>
+  <circle cx="310" cy="205" r="139" stroke="#f4b4ca" stroke-opacity=".14"/>
+
+  <path d="m138 122 6 14 15 1-12 9 4 15-13-8-13 8 4-15-12-9 15-1 6-14Z" fill="#f4b4ca"/>
+  <path d="m489 84 4 10 11 1-9 7 3 11-9-6-10 6 3-11-9-7 11-1 4-10Z" fill="#a7bea4"/>
+  <circle cx="473" cy="174" r="4" fill="#f4b4ca"/>
+  <circle cx="160" cy="217" r="3" fill="#a7bea4"/>
+
+  <path d="M296 240c-31-27-70-39-118-29-24 5-43 16-57 32v112c44-24 102-24 175 9V240Z" fill="url(#pages)" stroke="#d7beaa" stroke-width="3"/>
+  <path d="M324 240c31-27 70-39 118-29 24 5 43 16 57 32v112c-44-24-102-24-175 9V240Z" fill="url(#pages)" stroke="#d7beaa" stroke-width="3"/>
+  <path d="M310 243v121" stroke="#b89987" stroke-width="4" stroke-linecap="round"/>
+  <path d="M162 259c38-16 78-14 112 4m-112 18c37-14 74-12 110 5m-110 14c35-11 71-8 108 7m188-48c-38-16-78-14-112 4m112 18c-37-14-74-12-110 5m110 14c-35-11-71-8-108 7" stroke="#c5a992" stroke-linecap="round" stroke-width="3"/>
+  <path d="M294 228c-26-41-70-57-130-37l7 72c44-16 85-11 123 15m32-50c26-41 70-57 130-37l-7 72c-44-16-85-11-123 15" fill="url(#cover)" stroke="#e8a4b9" stroke-width="3"/>
+
+  <!-- Dragon and mountain -->
+  <path d="M103 91c15-19 41-15 47 4l16 5-13 8 7 12-19-4c-9 15-29 17-39 5l-13 2 7-11-8-11 17 2 8-12-10 1Z" fill="#a7bea4"/>
+  <path d="m80 174 23-38 20 27 16-17 26 37H80Z" fill="#a7bea4" fill-opacity=".72"/>
+  <path d="m98 145 5-9 6 8" stroke="#fff5df" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Moon and mystery -->
+  <path d="M515 113a34 34 0 1 1-39-44 27 27 0 0 0 39 44Z" fill="#f4b4ca"/>
+  <circle cx="510" cy="151" r="18" stroke="#f4b4ca" stroke-width="6"/>
+  <path d="m523 164 15 15" stroke="#f4b4ca" stroke-linecap="round" stroke-width="7"/>
+  <path d="M527 207c-13 0-23 10-23 23 0 10 6 17 14 22v10h19v-10c8-5 14-12 14-22 0-13-10-23-24-23Z" fill="#f4d28b"/>
+  <path d="M521 270h18m-15 8h12" stroke="#f4d28b" stroke-linecap="round" stroke-width="4"/>
+
+  <!-- Growth and money -->
+  <path d="M190 186v-30m0 14c-19 0-27-10-27-24 17 0 27 8 27 24Zm0-3c0-17 10-27 27-27 0 16-9 27-27 27Z" stroke="#a7bea4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="429" cy="176" r="22" fill="#f4d28b"/>
+  <circle cx="429" cy="176" r="14" stroke="#b88945" stroke-width="2"/>
+  <path d="M429 165v22m6-17c-2-3-10-4-12 0-3 6 12 5 11 11-1 5-9 6-13 2" stroke="#9c7139" stroke-linecap="round" stroke-width="2"/>
+  <path d="m236 151 3 8 9 3-9 3-3 9-3-9-9-3 9-3 3-8Zm152 16 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" fill="#f4b4ca"/>
+</svg>

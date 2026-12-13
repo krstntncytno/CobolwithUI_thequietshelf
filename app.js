@@ -1,5 +1,52 @@
 const previewProducts = window.bookCatalog;
 const MAX_ORDER_QUANTITY = 3;
+const genreIcons = {
+  'Dystopian & Survival': '⛰️',
+  'Dark Supernatural & Gothic': '🌙',
+  'Fantasy & Romantasy': '🐉',
+  'Psychological Thrillers & Mystery': '🔎',
+  'Personal Development & Mindset': '🌱',
+  'Responsible Financing & Money Mindset': '🪙',
+  'Trivia & General Knowledge': '💡',
+};
+const readerProfiles = {
+  'Dystopian & Survival': {
+    title: 'The Rebellion Recruit',
+    description: 'You trust no regime, root for the underdog, and pack snacks like the arena is real.',
+  },
+  'Dark Supernatural & Gothic': {
+    title: 'Certified Night Owl',
+    description: 'You like your plots moody, your vampires complicated, and your bedtime theoretical.',
+  },
+  'Fantasy & Romantasy': {
+    title: 'Dragon-Adjacent Dreamer',
+    description: 'You came for the magic and stayed because the dragon probably has the best character arc.',
+  },
+  'Psychological Thrillers & Mystery': {
+    title: 'Plot-Twist Prosecutor',
+    description: 'You suspect everyone, including the narrator—and you have notes to prove it.',
+  },
+  'Personal Development & Mindset': {
+    title: 'Main Character in Progress',
+    description: 'Your next chapter has goals, highlighters, and a suspiciously organized morning routine.',
+  },
+  'Responsible Financing & Money Mindset': {
+    title: 'Coin-Counting Sorcerer',
+    description: 'You enjoy smart money moves and watching fictional people ignore excellent advice.',
+  },
+  'Trivia & General Knowledge': {
+    title: 'Fact Goblin (Affectionate)',
+    description: 'You collect facts like bookmarks and are always one sentence away from “actually…”',
+  },
+  mixed: {
+    title: 'Shelf-Hopping Specialist',
+    description: 'Your taste refuses to fit one genre. The algorithm is sweating; your TBR is thriving.',
+  },
+  empty: {
+    title: 'Curious Page-Turner',
+    description: 'Pick a book and your reader vibe appears. No quiz—your taste does the talking.',
+  },
+};
 
 let products = previewProducts.map((product) => ({ ...product }));
 const startingStock = new Map(previewProducts.map((product) => [product.id, product.stock]));
@@ -8,7 +55,30 @@ let backendReady = false;
 let ordering = false;
 
 const productList = document.querySelector('#product-list');
+const shelfView = document.querySelector('#shelf-view');
+const bookDetail = document.querySelector('#book-detail');
+const detailCover = document.querySelector('#detail-cover');
+const detailCoverPlaceholder = document.querySelector('#detail-cover-placeholder');
+const detailTitle = document.querySelector('#detail-title');
+const detailAuthor = document.querySelector('#detail-author');
+const detailCategory = document.querySelector('#detail-category');
+const detailDescription = document.querySelector('#detail-description');
+const detailReleaseDate = document.querySelector('#detail-release-date');
+const detailGenre = document.querySelector('#detail-genre');
+const detailPrice = document.querySelector('#detail-price');
+const detailStock = document.querySelector('#detail-stock');
+const detailPublisher = document.querySelector('#detail-publisher');
+const detailPages = document.querySelector('#detail-pages');
+const detailEditions = document.querySelector('#detail-editions');
+const detailIsbn = document.querySelector('#detail-isbn');
+const detailSubjects = document.querySelector('#detail-subjects');
+const detailAddButton = document.querySelector('#detail-add');
 const basketItems = document.querySelector('#basket-items');
+const basketToggle = document.querySelector('#basket-toggle');
+const basketPanel = document.querySelector('#basket');
+const shopLayout = document.querySelector('.shop-layout');
+const readerType = document.querySelector('#reader-type');
+const readerDescription = document.querySelector('#reader-description');
 const placeOrderButton = document.querySelector('#place-order');
 const resetStockButton = document.querySelector('#reset-stock');
 const resetStatus = document.querySelector('#reset-status');
@@ -16,6 +86,8 @@ const checkoutMessage = document.querySelector('#checkout-message');
 const connectionStatus = document.querySelector('#connection-status');
 const previewNotice = document.querySelector('#preview-notice');
 const receipt = document.querySelector('#receipt');
+let activeDetailProductId = null;
+let detailLookupId = 0;
 
 function formatMoney(cents) {
   return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(cents / 100);
@@ -23,18 +95,72 @@ function formatMoney(cents) {
 
 function renderProducts() {
   const categories = [...new Set(products.map((product) => product.category))];
+  document.querySelector('#catalog-count').textContent = `${products.length} BOOKS · ${categories.length} GENRES`;
+  const genreNav = document.querySelector('#genre-nav');
+  genreNav.replaceChildren(...categories.map((category) => {
+    const link = document.createElement('a');
+    link.className = 'genre-link';
+    link.href = `#genre-${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    const icon = document.createElement('span');
+    icon.className = 'genre-icon';
+    icon.textContent = genreIcons[category] || '📚';
+    icon.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.textContent = category;
+    link.append(icon, label);
+    return link;
+  }));
   productList.replaceChildren(...categories.map((category) => {
     const section = document.createElement('section');
     section.className = 'catalog-group';
+    section.id = `genre-${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     const heading = document.createElement('h3');
     heading.className = 'catalog-category';
-    heading.textContent = category;
+    const icon = document.createElement('span');
+    icon.className = 'genre-icon';
+    icon.textContent = genreIcons[category] || '📚';
+    icon.setAttribute('aria-hidden', 'true');
+    heading.append(icon);
+    heading.append(document.createTextNode(category));
     const list = document.createElement('div');
     list.className = 'product-list';
+    list.id = `${section.id}-books`;
     list.replaceChildren(...products.filter((product) => product.category === category).map(renderProduct));
-    section.append(heading, list);
+    const scrollControl = document.createElement('input');
+    scrollControl.className = 'genre-scroll-control';
+    scrollControl.type = 'range';
+    scrollControl.min = '0';
+    scrollControl.max = '0';
+    scrollControl.step = '1';
+    scrollControl.value = '0';
+    scrollControl.setAttribute('aria-label', `Scroll ${category} books`);
+    scrollControl.setAttribute('aria-controls', list.id);
+    let scrollFrame = 0;
+    scrollControl.addEventListener('input', () => {
+      if (scrollFrame) cancelAnimationFrame(scrollFrame);
+      scrollFrame = requestAnimationFrame(() => {
+        list.scrollLeft = Number(scrollControl.value);
+        scrollFrame = 0;
+      });
+    });
+    list.addEventListener('scroll', () => {
+      scrollControl.value = String(Math.round(list.scrollLeft));
+    }, { passive: true });
+    section.append(heading, list, scrollControl);
     return section;
   }));
+  syncGenreScrollControls();
+}
+
+function syncGenreScrollControls() {
+  document.querySelectorAll('.catalog-group').forEach((section) => {
+    const list = section.querySelector('.product-list');
+    const scrollControl = section.querySelector('.genre-scroll-control');
+    const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth);
+    scrollControl.max = String(maxScroll);
+    scrollControl.value = String(Math.min(maxScroll, Math.round(list.scrollLeft)));
+    scrollControl.disabled = maxScroll === 0;
+  });
 }
 
 function renderProduct(product) {
@@ -59,10 +185,21 @@ function renderProduct(product) {
     image.setAttribute('aria-hidden', 'true');
   }
 
+  const detailHref = `#book/${encodeURIComponent(product.id)}`;
+  const coverLink = document.createElement('a');
+  coverLink.className = 'product-cover-link';
+  coverLink.href = detailHref;
+  coverLink.setAttribute('aria-label', `View details for ${product.name}`);
+  coverLink.append(image);
+
   const copy = document.createElement('div');
   copy.className = 'product-copy';
   const name = document.createElement('h3');
-  name.textContent = product.name;
+  const nameLink = document.createElement('a');
+  nameLink.className = 'book-detail-link';
+  nameLink.href = detailHref;
+  nameLink.textContent = product.name;
+  name.append(nameLink);
   const author = document.createElement('p');
   author.className = 'book-author';
   author.textContent = `by ${product.author}`;
@@ -112,12 +249,171 @@ function renderProduct(product) {
   });
   actions.append(quantityLabel, addButton);
 
-  article.append(image, copy, actions);
+  article.append(coverLink, copy, actions);
   return article;
+}
+
+function showBookDetail(product) {
+  activeDetailProductId = product.id;
+  const lookupId = ++detailLookupId;
+  shelfView.hidden = true;
+  bookDetail.hidden = false;
+  detailAddButton.hidden = false;
+  document.title = `${product.name} | The Quiet Shelf`;
+  detailCategory.textContent = product.category;
+  detailTitle.textContent = product.name;
+  detailAuthor.textContent = `by ${product.author}`;
+  detailDescription.textContent = product.description;
+  detailGenre.textContent = product.category;
+  detailPrice.textContent = formatMoney(product.priceCents);
+  detailPublisher.textContent = 'Looking up…';
+  detailPages.textContent = 'Looking up…';
+  detailEditions.textContent = 'Looking up…';
+  detailIsbn.textContent = 'Looking up…';
+  detailSubjects.textContent = 'Looking up…';
+
+  detailCover.onload = null;
+  detailCover.onerror = null;
+  detailCover.removeAttribute('src');
+  detailCover.hidden = true;
+  detailCoverPlaceholder.textContent = product.image ? 'Loading cover…' : 'Cover art unavailable';
+  detailCoverPlaceholder.hidden = false;
+  if (product.image) {
+    const mediumCover = product.image;
+    const largeCover = mediumCover.replace(/-M\.jpg/, '-L.jpg');
+    let usingMediumCover = false;
+    detailCover.alt = `${product.name} cover`;
+    detailCover.onload = () => {
+      if (lookupId !== detailLookupId) return;
+      detailCover.hidden = false;
+      detailCoverPlaceholder.hidden = true;
+    };
+    detailCover.onerror = () => {
+      if (lookupId !== detailLookupId) return;
+      if (!usingMediumCover && largeCover !== mediumCover) {
+        usingMediumCover = true;
+        detailCover.src = mediumCover;
+        return;
+      }
+      detailCover.hidden = true;
+      detailCoverPlaceholder.textContent = 'Cover image unavailable';
+      detailCoverPlaceholder.hidden = false;
+    };
+    detailCover.src = largeCover;
+  }
+
+  detailReleaseDate.textContent = 'Looking up publication details…';
+  const query = new URLSearchParams({
+    title: product.name,
+    author: product.author,
+    fields: 'first_publish_year,publisher,number_of_pages_median,edition_count,isbn,subject',
+    limit: '1',
+  });
+  fetch(`https://openlibrary.org/search.json?${query}`)
+    .then((response) => {
+      if (!response.ok) throw new Error('Publication lookup failed.');
+      return response.json();
+    })
+    .then((result) => {
+      if (lookupId !== detailLookupId) return;
+      const entry = result.docs?.[0];
+      const year = entry?.first_publish_year;
+      detailReleaseDate.textContent = year ? `${year} (first published)` : 'Publication year not listed';
+      detailPublisher.textContent = Array.isArray(entry?.publisher) ? entry.publisher[0] || 'Not listed' : 'Not listed';
+      detailPages.textContent = Number.isInteger(entry?.number_of_pages_median)
+        ? `${entry.number_of_pages_median} pages`
+        : 'Not listed';
+      detailEditions.textContent = Number.isInteger(entry?.edition_count)
+        ? String(entry.edition_count)
+        : 'Not listed';
+      detailIsbn.textContent = Array.isArray(entry?.isbn)
+        ? entry.isbn.find((isbn) => typeof isbn === 'string' && isbn.length === 13) || entry.isbn[0] || 'Not listed'
+        : 'Not listed';
+      detailSubjects.textContent = Array.isArray(entry?.subject) && entry.subject.length > 0
+        ? entry.subject.slice(0, 4).join(' · ')
+        : 'Not listed';
+    })
+    .catch(() => {
+      if (lookupId !== detailLookupId) return;
+      detailReleaseDate.textContent = 'Publication date unavailable right now.';
+      detailPublisher.textContent = 'Unavailable';
+      detailPages.textContent = 'Unavailable';
+      detailEditions.textContent = 'Unavailable';
+      detailIsbn.textContent = 'Unavailable';
+      detailSubjects.textContent = 'Unavailable';
+    });
+
+  updateDetailAddButton();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateDetailAddButton() {
+  if (!activeDetailProductId) return;
+  const product = products.find((item) => item.id === activeDetailProductId);
+  if (!product) {
+    detailAddButton.disabled = true;
+    detailStock.textContent = 'Unavailable';
+    return;
+  }
+  const quantityInBasket = basket.get(product.id) || 0;
+  const maxQuantity = Math.min(product.stock, MAX_ORDER_QUANTITY);
+  detailStock.textContent = product.stock === 1 ? '1 copy' : `${product.stock} copies`;
+  detailAddButton.disabled = quantityInBasket >= maxQuantity;
+  detailAddButton.textContent = detailAddButton.disabled
+    ? 'Copy limit reached'
+    : quantityInBasket > 0 ? `Add another · ${quantityInBasket}/${maxQuantity} in vault` : 'Add to Book Vault';
+}
+
+function handleRouteChange() {
+  const match = window.location.hash.match(/^#book\/(.+)$/);
+  if (!match) {
+    activeDetailProductId = null;
+    detailLookupId += 1;
+    bookDetail.hidden = true;
+    shelfView.hidden = false;
+    document.title = 'The Quiet Shelf';
+    syncGenreScrollControls();
+    return;
+  }
+
+  let id;
+  try {
+    id = decodeURIComponent(match[1]);
+  } catch {
+    id = '';
+  }
+  const product = products.find((item) => item.id === id);
+  if (!product) {
+    activeDetailProductId = null;
+    detailLookupId += 1;
+    shelfView.hidden = true;
+    bookDetail.hidden = false;
+    detailAddButton.hidden = true;
+    detailCategory.textContent = '';
+    detailTitle.textContent = 'Book not found';
+    detailAuthor.textContent = '';
+    detailDescription.textContent = 'That title seems to have wandered off this shelf.';
+    detailReleaseDate.textContent = '';
+    detailGenre.textContent = '';
+    detailPrice.textContent = '';
+    detailStock.textContent = '';
+    detailPublisher.textContent = '';
+    detailPages.textContent = '';
+    detailEditions.textContent = '';
+    detailIsbn.textContent = '';
+    detailSubjects.textContent = '';
+    detailCover.hidden = true;
+    detailCoverPlaceholder.hidden = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  showBookDetail(product);
 }
 
 function renderBasket() {
   const entries = [...basket.entries()].filter(([, quantity]) => quantity > 0);
+  renderReaderPreview();
   document.querySelector('#basket-count').textContent = String(entries.reduce((sum, [, quantity]) => sum + quantity, 0));
   const total = entries.reduce((sum, [id, quantity]) => {
     const product = products.find((item) => item.id === id);
@@ -178,6 +474,30 @@ function renderBasket() {
   resetStockButton.disabled = !backendReady || ordering;
 }
 
+function renderReaderPreview() {
+  const categoryQuantities = new Map();
+  for (const [id, quantity] of basket) {
+    const product = products.find((item) => item.id === id);
+    if (product) {
+      categoryQuantities.set(product.category, (categoryQuantities.get(product.category) || 0) + quantity);
+    }
+  }
+
+  let profile = readerProfiles.empty;
+  if (categoryQuantities.size > 0) {
+    const maxQuantity = Math.max(...categoryQuantities.values());
+    const leadingCategories = [...categoryQuantities]
+      .filter(([, quantity]) => quantity === maxQuantity)
+      .map(([category]) => category);
+    profile = leadingCategories.length === 1 && readerProfiles[leadingCategories[0]]
+      ? readerProfiles[leadingCategories[0]]
+      : readerProfiles.mixed;
+  }
+
+  readerType.textContent = profile.title;
+  readerDescription.textContent = profile.description;
+}
+
 function changeQuantity(id, change) {
   const next = (basket.get(id) || 0) + change;
   if (next <= 0) basket.delete(id);
@@ -200,6 +520,7 @@ function render() {
   renderBasket();
   const sold = products.reduce((sum, product) => sum + startingStock.get(product.id) - product.stock, 0);
   document.querySelector('#items-sold').textContent = String(sold);
+  updateDetailAddButton();
 }
 
 async function connectToApi() {
@@ -294,5 +615,27 @@ placeOrderButton.addEventListener('click', async () => {
   }
 });
 
+basketToggle.addEventListener('click', () => {
+  const isExpanded = basketToggle.getAttribute('aria-expanded') === 'true';
+  basketPanel.hidden = isExpanded;
+  shopLayout.classList.toggle('basket-hidden', isExpanded);
+  basketToggle.setAttribute('aria-expanded', String(!isExpanded));
+  if (!isExpanded) basketPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+
+detailAddButton.addEventListener('click', () => {
+  const product = products.find((item) => item.id === activeDetailProductId);
+  if (!product) return;
+  const quantityInBasket = basket.get(product.id) || 0;
+  if (quantityInBasket >= Math.min(product.stock, MAX_ORDER_QUANTITY)) return;
+  basket.set(product.id, quantityInBasket + 1);
+  checkoutMessage.textContent = '';
+  receipt.hidden = true;
+  render();
+});
+
+window.addEventListener('hashchange', handleRouteChange);
+window.addEventListener('resize', syncGenreScrollControls);
 render();
+handleRouteChange();
 connectToApi();

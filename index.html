@@ -12,12 +12,21 @@
   <body>
     <header class="topbar">
       <a class="wordmark" href="/" aria-label="The Quiet Shelf home"><span class="mark">Q</span>The Quiet Shelf</a>
+      <button id="basket-toggle" class="cart-button" type="button" aria-controls="basket" aria-expanded="true">
+        <span class="cart-icon" aria-hidden="true">🛒</span>
+        <span class="cart-label">Book Vault</span>
+        <span id="basket-count" class="basket-count">0</span>
+      </button>
     </header>
 
     <main>
+      <div id="shelf-view">
       <section class="intro" aria-labelledby="page-title">
-        <h1 id="page-title">A little magic,<br>one page at a time.</h1>
-        <p>Welcome to The Quiet Shelf, a cozy nook for curious minds. Pick a story, add up to three copies, and make yourself at home.</p>
+        <div class="intro-copy">
+          <h1 id="page-title">A little magic,<br>one page at a time.</h1>
+          <p>Welcome to The Quiet Shelf, a cozy nook for curious minds. Pick a story, add up to three copies, and make yourself at home.</p>
+        </div>
+        <img class="hero-art" src="/genre-storybook.svg" alt="A whimsical open storybook surrounded by a dragon, moon, magnifying glass, sprout, coins, lightbulb, and mountain">
       </section>
 
       <div id="connection-status" class="connection-status" role="status" aria-live="polite" hidden></div>
@@ -33,20 +42,25 @@
           <div class="section-heading">
             <div>
               <h2 id="catalog-title">Find your next favorite</h2>
-              <span>28 BOOKS · 7 GENRES</span>
+              <span id="catalog-count"></span>
             </div>
             <button id="reset-stock" class="reset-button" type="button" disabled>Reset stock</button>
           </div>
           <div id="reset-status" class="reset-status" role="status" aria-live="polite"></div>
+          <nav id="genre-nav" class="genre-nav" aria-label="Browse book genres"></nav>
           <div id="product-list" class="product-list"></div>
           <p class="cover-credit">Cover art from Open Library where available.</p>
         </section>
 
-        <aside class="basket" aria-labelledby="basket-title">
+        <aside id="basket" class="basket" aria-labelledby="basket-title">
           <div class="basket-heading">
-            <h2 id="basket-title">Your book pile</h2>
-            <span id="basket-count" class="basket-count">0</span>
+            <h2 id="basket-title">Book Vault</h2>
           </div>
+          <section class="reader-preview" aria-labelledby="reader-preview-label" aria-live="polite" aria-atomic="true">
+            <p id="reader-preview-label" class="eyebrow">YOUR CURRENT READER VIBE</p>
+            <h3 id="reader-type">Curious Page-Turner</h3>
+            <p id="reader-description">Pick a book and your reader vibe appears. No quiz—your taste does the talking.</p>
+          </section>
           <div id="basket-items" class="basket-items"><p class="empty-state">Your basket is empty.</p></div>
           <div class="basket-total"><span>Order total</span><strong id="basket-total">₱0.00</strong></div>
           <button id="place-order" class="order-button" type="button" disabled>Place order <span aria-hidden="true">→</span></button>
@@ -62,7 +76,7 @@
         </aside>
       </div>
 
-      <section class="learning-section" aria-labelledby="learning-title">
+      <section class="learning-section" aria-labelledby="learning-title" hidden>
         <p class="eyebrow">01 / COBOL FIRST</p>
         <h2 id="learning-title">Run the checkout rule on its own</h2>
         <p class="learning-intro">This small program needs no browser, API, or project setup. Paste it into OnlineGDB, choose COBOL, and run it. Pick a book, then type a quantity when prompted.</p>
@@ -234,8 +248,37 @@ COMPUTE total-cents = total-cents +
           </article>
         </div>
       </section>
+      </div>
+
+      <section id="book-detail" class="book-detail" aria-labelledby="detail-title" hidden>
+        <a class="detail-back" href="#">← Back to the shelf</a>
+        <article class="book-detail-layout">
+          <div class="detail-cover-frame">
+            <img id="detail-cover" alt="" hidden>
+            <div id="detail-cover-placeholder" class="detail-cover-placeholder" hidden></div>
+          </div>
+          <div class="book-detail-copy">
+            <p id="detail-category" class="eyebrow"></p>
+            <h1 id="detail-title"></h1>
+            <p id="detail-author" class="detail-author"></p>
+            <p id="detail-description" class="detail-description"></p>
+            <dl class="book-facts">
+              <div><dt>Release date</dt><dd id="detail-release-date">Looking up publication year…</dd></div>
+              <div><dt>Genre</dt><dd id="detail-genre"></dd></div>
+              <div><dt>Price</dt><dd id="detail-price"></dd></div>
+              <div><dt>Copies available</dt><dd id="detail-stock"></dd></div>
+              <div><dt>Publisher</dt><dd id="detail-publisher">Looking up…</dd></div>
+              <div><dt>Page count</dt><dd id="detail-pages">Looking up…</dd></div>
+              <div><dt>Editions</dt><dd id="detail-editions">Looking up…</dd></div>
+              <div><dt>ISBN</dt><dd id="detail-isbn">Looking up…</dd></div>
+              <div class="book-fact-wide"><dt>Also shelved as</dt><dd id="detail-subjects">Looking up…</dd></div>
+            </dl>
+            <button id="detail-add" class="add-button detail-add" type="button">Add to Book Vault</button>
+          </div>
+        </article>
+      </section>
     </main>
 
-    <footer><span>THE QUIET SHELF · STORIES TO KEEP</span><span>UI → API → COBOL</span></footer>
+    <footer><span>THE QUIET SHELF · STORIES TO KEEP</span><span>KEEP READING</span></footer>
   </body>
 </html>

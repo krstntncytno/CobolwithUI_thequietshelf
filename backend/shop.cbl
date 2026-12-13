@@ -5,11 +5,11 @@ data division.
 working-storage section.
 01 command-argument pic x(20).
 01 input-line pic x(21).
-01 item-index pic 99.
+01 item-index pic 999.
 01 max-order-quantity pic 9 value 3.
 01 total-cents pic 9(15) comp-3.
 01 order-items.
-   05 order-item occurs 28 times.
+   05 order-item occurs 105 times.
       10 quantity-sign pic x.
       10 item-quantity pic 9(6).
       10 item-price pic 9(8).
@@ -25,7 +25,7 @@ main.
         stop run
     end-if
 
-    perform varying item-index from 1 by 1 until item-index > 28
+    perform varying item-index from 1 by 1 until item-index > 105
         accept input-line
         if (input-line(1:1) not = "+" and input-line(1:1) not = "-")
             or input-line(2:6) is not numeric
@@ -41,7 +41,7 @@ main.
     end-perform
 
     move 0 to total-cents
-    perform varying item-index from 1 by 1 until item-index > 28
+    perform varying item-index from 1 by 1 until item-index > 105
         if quantity-sign(item-index) = "-"
             display "ERROR|Quantities cannot be negative."
             stop run
@@ -62,7 +62,7 @@ main.
     end-perform
 
     display "OK|" with no advancing
-    perform varying item-index from 1 by 1 until item-index > 28
+    perform varying item-index from 1 by 1 until item-index > 105
         if item-index > 1
             display "|" with no advancing
         end-if
